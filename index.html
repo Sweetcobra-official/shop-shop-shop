@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Магазин</title>
+
+<style>
+body {
+  margin: 0;
+  background: #f4f6fb;
+  font-family: Arial, sans-serif;
+  color: #222;
+}
+
+h1 {
+  text-align: center;
+  margin: 20px 0;
+}
+
+.list {
+  max-width: 500px;
+  margin: auto;
+  padding-bottom: 100px;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  background: white;
+  border-radius: 15px;
+  padding: 12px;
+  margin: 12px;
+  cursor: pointer;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+  transition: transform .2s;
+}
+
+.item:hover {
+  transform: scale(1.02);
+}
+
+.item img {
+  width: 60px;
+  height: 60px;
+  border-radius: 10px;
+  margin-right: 15px;
+}
+
+/* Корзина */
+#cartBtn {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  padding: 14px 26px;
+  border-radius: 30px;
+  border: none;
+  font-size: 16px;
+  background: #bbb;
+  color: white;
+  cursor: pointer;
+  transition: .3s;
+}
+
+#cartBtn.active {
+  background: #4caf50;
+  box-shadow: 0 0 15px #4caf50;
+}
+
+/* Окна */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.4);
+  display: none;
+  justify-content: center;
+  align-items: center;
+  animation: fade .3s;
+}
+
+@keyframes fade {
+  from {opacity: 0;}
+  to {opacity: 1;}
+}
+
+.box {
+  background: white;
+  padding: 20px;
+  border-radius: 20px;
+  width: 300px;
+  text-align: center;
+  animation: pop .3s;
+}
+
+@keyframes pop {
+  from {transform: scale(.8);}
+  to {transform: scale(1);}
+}
+
+.box img {
+  width: 100%;
+  border-radius: 15px;
+}
+
+/* Кнопка */
+.glow {
+  margin-top: 10px;
+  padding: 12px;
+  width: 100%;
+  border: none;
+  border-radius: 25px;
+  background: linear-gradient(90deg,#79ff68,#07ce00);
+  color: white;
+  font-size: 16px;
+  animation: glow 2s infinite;
+}
+
+.glow1 {
+  margin-top: 10px;
+  padding: 12px;
+  width: 100%;
+  border: none;
+  border-radius: 25px;
+  background: linear-gradient(90deg,#00bcd4,#3f51b5);
+  color: white;
+  font-size: 16px;
+  animation: glow 2s infinite;
+}
+
+@keyframes glow {
+  0% {box-shadow: 0 0 5px #00bcd4;}
+  50% {box-shadow: 0 0 20px #3f51b5;}
+  100% {box-shadow: 0 0 5px #00bcd4;}
+}
+</style>
+</head>
+
+<body>
+
+<h1>Магазин</h1>
+<div class="list" id="list"></div>
+
+<button id="cartBtn" onclick="openCart()">Корзина</button>
+
+<!-- Товар -->
+<div class="overlay" id="productWin">
+  <div class="box">
+    <img id="pImg">
+    <h3 id="pName"></h3>
+    <p id="pDesc"></p>
+    <button class="glow1" onclick="addToCart()">Добавить в корзину</button>
+    <br><br>
+    <button class="glow1" onclick="closeAll()">Закрыть</button>
+  </div>
+</div>
+
+<!-- Корзина -->
+<div class="overlay" id="cartWin">
+  <div class="box">
+    <h3>Корзина</h3>
+    <div id="cartItems"></div>
+    <button class="glow1" onclick="pay()">Оплатить</button>
+    <br><br>
+    <button class="glow1" onclick="closeAll()">Закрыть</button>
+  </div>
+</div>
+
+<!-- Оплата -->
+<div class="overlay" id="payWin">
+  <div class="box">
+    <h3 id="order"></h3>
+    <img id="qrImg">
+    <br><br>
+    <button class="glow1" onclick="closeAll()">Готово</button>
+  </div>
+</div>
+
+<script>
+const products=[
+ {name:"Молочный шоколад",desc:"Самый вкусный молочный шоколад в мире",img:"https://images.unsplash.com/photo-1713288971566-40cd263c2792?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTZ8fCVEMCU5QyVEMCVCRSVEMCVCQiVEMCVCRSVEMSU4NyVEMCVCRCVEMSU4QiVEMCVCOSUyMCVEMSU4OCVEMCVCRSVEMCVCQSVEMCVCRSVEMCVCQiVEMCVCMCVEMCVCNHxlbnwwfHwwfHx8MA%3D%3D"},
+ {name:"Бургер",desc:"Самый сочный и вкусный бургер",img:"https://images.unsplash.com/photo-1702709440966-0602d2e7d9d7?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTZ8fCVEMCU5MSVEMSU4MyVEMSU4MCVEMCVCMyVEMCVCNSVEMSU4MHxlbnwwfHwwfHx8MA%3D%3D"},
+ {name:"Бутер",desc:"На перекус сойдет!",img:"https://plus.unsplash.com/premium_photo-1664391899815-b82e21b2e27b?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NXx8JUQwJTkxJUQxJTgzJUQxJTgyJUQwJUI1JUQxJTgwJUQwJUIxJUQxJTgwJUQwJUJFJUQwJUI0JTIwJUQxJTgxJTIwJUQwJUJBJUQwJUJFJUQwJUJCJUQwJUIxJUQwJUIwJUQxJTgxJUQwJUJFJUQwJUI5fGVufDB8fDB8fHww"},
+ {name:"Толчонка",desc:"Насыться витамином КАРТОШКА!",img:"https://images.unsplash.com/photo-1726514733355-02fe48ae6795?w=500&auto=format&fit=crop&q=60&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8M3x8JUQwJUJBJUQwJUIwJUQxJTgwJUQxJTgyJUQwJUJFJUQxJTg4JUQwJUJBJUQwJUIwfGVufDB8fDB8fHww"},
+
+];
+
+let current=null;
+let cart={};
+
+const list=document.getElementById("list");
+const cartBtn=document.getElementById("cartBtn");
+
+products.forEach(p=>{
+ let d=document.createElement("div");
+ d.className="item";
+ d.innerHTML=`<img src="${p.img}"><b>${p.name}</b>`;
+ d.onclick=()=>openProduct(p);
+ list.appendChild(d);
+});
+
+function openProduct(p){
+ current=p;
+ productWin.style.display="flex";
+ pImg.src=p.img;
+ pName.innerText=p.name;
+ pDesc.innerText=p.desc;
+}
+
+function addToCart(){
+ cart[current.name]=(cart[current.name]||0)+1;
+ cartBtn.classList.add("active");
+ cartBtn.style.transform="scale(1.1)";
+ setTimeout(()=>cartBtn.style.transform="scale(1)",200);
+ closeAll();
+}
+
+function openCart(){
+ cartWin.style.display="flex";
+ let html="";
+ for(let i in cart) html+=`${i}: ${cart[i]}<br>`;
+ cartItems.innerHTML=html||"Пусто";
+}
+
+function pay(){
+ cartWin.style.display="none";
+ payWin.style.display="flex";
+
+ let id="A"+Math.floor(Math.random()*900+100);
+ order.innerText="Заказ "+id;
+
+ let text="Заказ "+id+"\n";
+ for(let i in cart) text+=i+" x"+cart[i]+"\n";
+
+ qrImg.src=
+ "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data="
+ + encodeURIComponent(text);
+}
+
+function closeAll(){
+ document.querySelectorAll(".overlay").forEach(o=>o.style.display="none");
+}
+</script>
+
+</body>
+</html>
